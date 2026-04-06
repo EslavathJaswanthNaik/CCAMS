@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCAMS — Student Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- ─── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">CCAMS</div>
+      <div class="logo-sub">Student Portal</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="avatarInitial">?</div>
+      <div class="user-name" id="sidebarName">Loading...</div>
+      <div class="user-role" id="sidebarDept">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" onclick="showSection('home')" href="#">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a class="nav-item" onclick="showSection('clubs')" href="#">
+        <span class="nav-icon">🏛️</span> Clubs
+      </a>
+      <a class="nav-item" onclick="showSection('events')" href="#">
+        <span class="nav-icon">📅</span> Events
+      </a>
+      <a class="nav-item" onclick="showSection('myclubs')" href="#">
+        <span class="nav-icon">⭐</span> My Clubs
+      </a>
+      <a class="nav-item" onclick="showSection('myevents')" href="#">
+        <span class="nav-icon">🎟️</span> My Registrations
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-outline btn-sm" style="width:100%;color:white;border-color:rgba(255,255,255,0.3)" onclick="logout()">
+        🚪 Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- ─── Main ─────────────────────────────────────────────────── -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-right">
+        <span style="font-size:13px;color:var(--text-muted)" id="topbarDate"></span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- HOME -->
+      <div class="section active" id="sec-home">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">🏛️</div>
+            <div class="stat-value" id="stat-clubs">—</div>
+            <div class="stat-label">Clubs Joined</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-value" id="stat-events">—</div>
+            <div class="stat-label">Events Registered</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="stat-attended">—</div>
+            <div class="stat-label">Events Attended</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+          <div>
+            <div class="section-header"><div class="section-title">Recent Events</div></div>
+            <div id="homeEvents" class="loading"><div class="spinner"></div></div>
+          </div>
+          <div>
+            <div class="section-header"><div class="section-title">My Clubs</div></div>
+            <div id="homeClubs" class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL CLUBS -->
+      <div class="section" id="sec-clubs">
+        <div class="section-header">
+          <div class="section-title">All Clubs</div>
+        </div>
+        <div id="clubsGrid" class="cards-grid loading"><div class="spinner"></div></div>
+      </div>
+
+      <!-- ALL EVENTS -->
+      <div class="section" id="sec-events">
+        <div class="section-header">
+          <div class="section-title">All Events</div>
+        </div>
+        <div id="eventsGrid" class="cards-grid loading"><div class="spinner"></div></div>
+      </div>
+
+      <!-- MY CLUBS -->
+      <div class="section" id="sec-myclubs">
+        <div class="section-header">
+          <div class="section-title">My Clubs</div>
+        </div>
+        <div id="myClubsGrid" class="cards-grid loading"><div class="spinner"></div></div>
+      </div>
+
+      <!-- MY EVENTS -->
+      <div class="section" id="sec-myevents">
+        <div class="section-header">
+          <div class="section-title">My Event Registrations</div>
+        </div>
+        <div class="table-container" id="myEventsTable">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = '';
+let user = null;
+let allClubs = [], allEvents = [];
+
+document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+async function init() {
+  try {
+    const res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+    if (!res.ok) { location.href = '/'; return; }
+    user = await res.json();
+    if (user.type !== 'student') { location.href = '/pages/admin.html'; return; }
+    document.getElementById('sidebarName').textContent = user.name;
+    document.getElementById('sidebarDept').textContent = 'Student';
+    document.getElementById('avatarInitial').textContent = user.name.charAt(0).toUpperCase();
+    await loadStats();
+    await loadHomeData();
+  } catch (e) { location.href = '/'; }
+}
+
+async function loadStats() {
+  const res = await fetch(`${API}/api/student/stats`, { credentials: 'include' });
+  const data = await res.json();
+  document.getElementById('stat-clubs').textContent = data.clubs;
+  document.getElementById('stat-events').textContent = data.events;
+  document.getElementById('stat-attended').textContent = data.attended;
+}
+
+async function loadHomeData() {
+  const [cRes, eRes] = await Promise.all([
+    fetch(`${API}/api/student/clubs`, { credentials: 'include' }),
+    fetch(`${API}/api/student/events`, { credentials: 'include' })
+  ]);
+  allClubs = await cRes.json();
+  allEvents = await eRes.json();
+
+  // Home: joined clubs
+  const joined = allClubs.filter(c => c.joined);
+  const homeClubs = document.getElementById('homeClubs');
+  if (!joined.length) {
+    homeClubs.innerHTML = `<div class="empty-state"><div class="empty-icon">🏛️</div><p>No clubs joined yet.</p></div>`;
+  } else {
+    homeClubs.innerHTML = joined.slice(0,3).map(c => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">${c.club_name}</div>
+        <div class="card-meta">${c.description || ''}</div>
+        <span class="badge badge-success">Member</span>
+      </div>`).join('');
+  }
+
+  // Home: upcoming events
+  const upcoming = allEvents.filter(e => new Date(e.event_date) >= new Date()).slice(0,3);
+  const homeEvents = document.getElementById('homeEvents');
+  if (!upcoming.length) {
+    homeEvents.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>No upcoming events.</p></div>`;
+  } else {
+    homeEvents.innerHTML = upcoming.map(e => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">${e.event_name}</div>
+        <div class="card-meta">📅 ${fmtDate(e.event_date)} &nbsp;|&nbsp; 📍 ${e.location}</div>
+        <span class="badge ${e.registered ? 'badge-success' : 'badge-primary'}">${e.registered ? '✓ Registered' : 'Open'}</span>
+      </div>`).join('');
+  }
+}
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`sec-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const titles = { home:'Dashboard', clubs:'All Clubs', events:'All Events', myclubs:'My Clubs', myevents:'My Registrations' };
+  document.getElementById('pageTitle').textContent = titles[name] || '';
+  if (name === 'clubs') renderClubs();
+  if (name === 'events') renderEvents();
+  if (name === 'myclubs') renderMyClubs();
+  if (name === 'myevents') renderMyEvents();
+}
+
+function renderClubs() {
+  const grid = document.getElementById('clubsGrid');
+  if (!allClubs.length) { grid.innerHTML = '<div class="loading"><div class="spinner"></div></div>'; loadHomeData().then(renderClubs); return; }
+  grid.innerHTML = allClubs.map(c => `
+    <div class="card" id="club-card-${c.club_id}">
+      <div class="card-title">🏛️ ${c.club_name}</div>
+      <div class="card-meta">${c.description || 'No description'}</div>
+      <div class="card-meta" style="margin-bottom:0">📆 Since ${fmtDate(c.created_date)}</div>
+      <div class="card-actions">
+        ${c.joined
+          ? `<button class="btn btn-outline btn-sm" onclick="leaveClub(${c.club_id})">Leave Club</button>
+             <span class="badge badge-success">✓ Member</span>`
+          : `<button class="btn btn-primary btn-sm" onclick="joinClub(${c.club_id})">Join Club</button>`}
+      </div>
+    </div>`).join('');
+}
+
+function renderEvents() {
+  const grid = document.getElementById('eventsGrid');
+  if (!allEvents.length) { grid.innerHTML = '<div class="loading"><div class="spinner"></div></div>'; loadHomeData().then(renderEvents); return; }
+  grid.innerHTML = allEvents.map(e => `
+    <div class="card" id="event-card-${e.event_id}">
+      <div class="card-title">🎯 ${e.event_name}</div>
+      <div class="card-meta">🏛️ ${e.club_name}</div>
+      <div class="card-meta">📅 ${fmtDate(e.event_date)}</div>
+      <div class="card-meta" style="margin-bottom:0">📍 ${e.location}</div>
+      <div class="card-actions">
+        ${e.registered
+          ? `<button class="btn btn-outline btn-sm" onclick="unregisterEvent(${e.event_id})">Unregister</button>
+             <span class="badge badge-success">✓ Registered</span>`
+          : `<button class="btn btn-accent btn-sm" onclick="registerEvent(${e.event_id})">Register</button>`}
+      </div>
+    </div>`).join('');
+}
+
+function renderMyClubs() {
+  const grid = document.getElementById('myClubsGrid');
+  const joined = allClubs.filter(c => c.joined);
+  if (!joined.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🏛️</div><p>You haven't joined any clubs yet. <a href="#" onclick="showSection('clubs');return false;">Browse clubs</a></p></div>`;
+    return;
+  }
+  grid.innerHTML = joined.map(c => `
+    <div class="card">
+      <div class="card-title">🏛️ ${c.club_name}</div>
+      <div class="card-meta">${c.description || ''}</div>
+      <div class="card-actions">
+        <span class="badge badge-success">✓ Member</span>
+        <button class="btn btn-outline btn-sm" onclick="leaveClub(${c.club_id})">Leave</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderMyEvents() {
+  const tbl = document.getElementById('myEventsTable');
+  const registered = allEvents.filter(e => e.registered);
+  if (!registered.length) {
+    tbl.innerHTML = `<div class="empty-state"><div class="empty-icon">🎟️</div><p>No event registrations yet.</p></div>`;
+    return;
+  }
+  tbl.innerHTML = `<table>
+    <thead><tr><th>Event</th><th>Club</th><th>Date</th><th>Location</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${registered.map(e => `
+      <tr>
+        <td><strong>${e.event_name}</strong></td>
+        <td>${e.club_name}</td>
+        <td>${fmtDate(e.event_date)}</td>
+        <td>${e.location}</td>
+        <td><span class="badge ${statusBadge(e.reg_status)}">${e.reg_status}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="unregisterEvent(${e.event_id})">Cancel</button></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function joinClub(id) {
+  const res = await fetch(`${API}/api/student/clubs/${id}/join`, { method:'POST', credentials:'include' });
+  if (res.ok) { toast('Joined club!', 'success'); await loadHomeData(); await loadStats(); renderClubs(); renderMyClubs(); }
+  else { const d = await res.json(); toast(d.error, 'error'); }
+}
+
+async function leaveClub(id) {
+  if (!confirm('Leave this club?')) return;
+  const res = await fetch(`${API}/api/student/clubs/${id}/leave`, { method:'DELETE', credentials:'include' });
+  if (res.ok) { toast('Left club', 'success'); await loadHomeData(); await loadStats(); renderClubs(); renderMyClubs(); }
+}
+
+async function registerEvent(id) {
+  const res = await fetch(`${API}/api/student/events/${id}/register`, { method:'POST', credentials:'include' });
+  if (res.ok) { toast('Registered for event!', 'success'); await loadHomeData(); await loadStats(); renderEvents(); renderMyEvents(); }
+  else { const d = await res.json(); toast(d.error, 'error'); }
+}
+
+async function unregisterEvent(id) {
+  if (!confirm('Cancel registration?')) return;
+  const res = await fetch(`${API}/api/student/events/${id}/unregister`, { method:'DELETE', credentials:'include' });
+  if (res.ok) { toast('Registration cancelled', 'success'); await loadHomeData(); await loadStats(); renderEvents(); renderMyEvents(); }
+}
+
+async function logout() {
+  await fetch(`${API}/api/auth/logout`, { method:'POST', credentials:'include' });
+  location.href = '/';
+}
+
+function fmtDate(d) {
+  return new Date(d).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function statusBadge(s) {
+  return s === 'attended' ? 'badge-success' : s === 'absent' ? 'badge-danger' : 'badge-primary';
+}
+
+function toast(msg, type = '') {
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = (type === 'success' ? '✅ ' : type === 'error' ? '❌ ' : 'ℹ️ ') + msg;
+  tc.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+init();
+</script>
+</body>
+</html>

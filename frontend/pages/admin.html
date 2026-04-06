@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCAMS — Admin Dashboard</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+
+<div class="dashboard">
+  <!-- ─── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">CCAMS</div>
+      <div class="logo-sub" id="adminPortalLabel">Admin Portal</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="avatarInitial">?</div>
+      <div class="user-name" id="sidebarName">Loading...</div>
+      <div class="user-role" id="sidebarRole">—</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active" onclick="showSection('home')" href="#">
+        <span class="nav-icon">🏠</span> Dashboard
+      </a>
+      <a class="nav-item" onclick="showSection('clubs')" href="#">
+        <span class="nav-icon">🏛️</span> Clubs
+      </a>
+      <a class="nav-item" onclick="showSection('events')" href="#">
+        <span class="nav-icon">📅</span> Events
+      </a>
+      <a class="nav-item" onclick="showSection('students')" href="#">
+        <span class="nav-icon">🎓</span> Students
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-outline btn-sm" style="width:100%;color:white;border-color:rgba(255,255,255,0.3)" onclick="logout()">
+        🚪 Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- ─── Main ─────────────────────────────────────────────────── -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-right">
+        <span style="font-size:13px;color:var(--text-muted)" id="topbarDate"></span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- HOME -->
+      <div class="section active" id="sec-home">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">🏛️</div>
+            <div class="stat-value" id="stat-clubs">—</div>
+            <div class="stat-label">Total Clubs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-value" id="stat-events">—</div>
+            <div class="stat-label">Total Events</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🎓</div>
+            <div class="stat-value" id="stat-students">—</div>
+            <div class="stat-label">Total Students</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🤝</div>
+            <div class="stat-value" id="stat-memberships">—</div>
+            <div class="stat-label">Memberships</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+          <div>
+            <div class="section-header"><div class="section-title">Recent Events</div></div>
+            <div id="homeEvents" class="loading"><div class="spinner"></div></div>
+          </div>
+          <div>
+            <div class="section-header"><div class="section-title">Clubs Overview</div></div>
+            <div id="homeClubs" class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLUBS -->
+      <div class="section" id="sec-clubs">
+        <div class="section-header">
+          <div class="section-title">Clubs</div>
+          <button class="btn btn-primary btn-sm" id="addClubBtn" onclick="openClubModal()" style="display:none">+ Add Club</button>
+        </div>
+        <div id="clubsGrid" class="cards-grid"><div class="loading"><div class="spinner"></div></div></div>
+      </div>
+
+      <!-- EVENTS -->
+      <div class="section" id="sec-events">
+        <div class="section-header">
+          <div class="section-title">Events</div>
+          <button class="btn btn-primary btn-sm" onclick="openEventModal()">+ Add Event</button>
+        </div>
+        <div class="table-container" id="eventsTable">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- STUDENTS -->
+      <div class="section" id="sec-students">
+        <div class="section-header">
+          <div class="section-title">Students</div>
+        </div>
+        <div class="table-container" id="studentsTable">
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ─── Add Club Modal ──────────────────────────────────────── -->
+<div class="modal-overlay" id="clubModal">
+  <div class="modal">
+    <div class="modal-title">Add New Club</div>
+    <div id="clubModalError" class="error-msg"></div>
+    <div class="form-group">
+      <label>Club Name</label>
+      <input type="text" id="clubName" placeholder="e.g. Robotics Club" />
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input type="text" id="clubDesc" placeholder="Brief description" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('clubModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createClub()">Create Club</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Add Event Modal ─────────────────────────────────────── -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <div class="modal-title">Add New Event</div>
+    <div id="eventModalError" class="error-msg"></div>
+    <div class="form-group">
+      <label>Event Name</label>
+      <input type="text" id="eventName" placeholder="e.g. Hackathon 2025" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Event Date</label>
+        <input type="date" id="eventDate" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="eventLocation" placeholder="e.g. Seminar Hall" />
+      </div>
+    </div>
+    <div class="form-group" id="eventClubGroup">
+      <label>Club</label>
+      <select id="eventClub"></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('eventModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createEvent()">Create Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Event Registrations Modal ──────────────────────────── -->
+<div class="modal-overlay" id="regModal">
+  <div class="modal" style="width:640px">
+    <div class="modal-title" id="regModalTitle">Registrations</div>
+    <div id="regModalContent"><div class="loading"><div class="spinner"></div></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('regModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Club Members Modal ──────────────────────────────────── -->
+<div class="modal-overlay" id="membersModal">
+  <div class="modal" style="width:600px">
+    <div class="modal-title" id="membersModalTitle">Club Members</div>
+    <div id="membersModalContent"><div class="loading"><div class="spinner"></div></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('membersModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const API = '';
+let user = null;
+let allClubs = [], allEvents = [], allStudents = [];
+
+document.getElementById('topbarDate').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+async function init() {
+  try {
+    const res = await fetch(`${API}/api/auth/me`, { credentials: 'include' });
+    if (!res.ok) { location.href = '/'; return; }
+    user = await res.json();
+    if (user.type !== 'admin') { location.href = '/pages/student.html'; return; }
+    document.getElementById('sidebarName').textContent = user.name;
+    document.getElementById('sidebarRole').textContent = user.role === 'system_admin' ? 'System Admin' : 'Club Admin';
+    document.getElementById('adminPortalLabel').textContent = user.role === 'system_admin' ? 'System Admin' : 'Club Admin';
+    document.getElementById('avatarInitial').textContent = user.name.charAt(0).toUpperCase();
+    if (user.role === 'system_admin') document.getElementById('addClubBtn').style.display = 'inline-flex';
+    await loadStats();
+    await loadAll();
+  } catch (e) { location.href = '/'; }
+}
+
+async function loadStats() {
+  const res = await fetch(`${API}/api/admin/stats`, { credentials: 'include' });
+  const d = await res.json();
+  document.getElementById('stat-clubs').textContent = d.total_clubs;
+  document.getElementById('stat-events').textContent = d.total_events;
+  document.getElementById('stat-students').textContent = d.total_students;
+  document.getElementById('stat-memberships').textContent = d.total_memberships;
+}
+
+async function loadAll() {
+  const [cRes, eRes, sRes] = await Promise.all([
+    fetch(`${API}/api/admin/clubs`, { credentials: 'include' }),
+    fetch(`${API}/api/admin/events`, { credentials: 'include' }),
+    fetch(`${API}/api/admin/students`, { credentials: 'include' })
+  ]);
+  allClubs = await cRes.json();
+  allEvents = await eRes.json();
+  allStudents = await sRes.json();
+  renderHomeWidgets();
+}
+
+function renderHomeWidgets() {
+  // Events preview
+  const he = document.getElementById('homeEvents');
+  if (!allEvents.length) { he.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div><p>No events yet.</p></div>'; }
+  else {
+    he.innerHTML = allEvents.slice(0,4).map(e => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">${e.event_name}</div>
+        <div class="card-meta">🏛️ ${e.club_name} &nbsp;|&nbsp; 📅 ${fmtDate(e.event_date)}</div>
+        <span class="badge badge-primary">${e.registrations} registered</span>
+      </div>`).join('');
+  }
+  // Clubs preview
+  const hc = document.getElementById('homeClubs');
+  if (!allClubs.length) { hc.innerHTML = '<div class="empty-state"><div class="empty-icon">🏛️</div><p>No clubs yet.</p></div>'; }
+  else {
+    hc.innerHTML = allClubs.slice(0,4).map(c => `
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">${c.club_name}</div>
+        <div class="card-meta">${c.member_count} members &nbsp;|&nbsp; ${c.event_count} events</div>
+      </div>`).join('');
+  }
+}
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`sec-${name}`).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const titles = { home:'Dashboard', clubs:'Clubs Management', events:'Events Management', students:'Students' };
+  document.getElementById('pageTitle').textContent = titles[name] || '';
+  if (name === 'clubs') renderClubs();
+  if (name === 'events') renderEvents();
+  if (name === 'students') renderStudents();
+}
+
+function renderClubs() {
+  const grid = document.getElementById('clubsGrid');
+  if (!allClubs.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🏛️</div><p>No clubs found.</p></div>`;
+    return;
+  }
+  grid.innerHTML = allClubs.map(c => `
+    <div class="card">
+      <div class="card-title">🏛️ ${c.club_name}</div>
+      <div class="card-meta">${c.description || 'No description'}</div>
+      <div class="card-meta">📆 Created ${fmtDate(c.created_date)}</div>
+      <div style="display:flex;gap:12px;margin:12px 0">
+        <div><strong>${c.member_count}</strong> <span style="color:var(--text-muted);font-size:13px">Members</span></div>
+        <div><strong>${c.event_count}</strong> <span style="color:var(--text-muted);font-size:13px">Events</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="viewMembers(${c.club_id},'${c.club_name}')">👥 Members</button>
+        ${user.role === 'system_admin' ? `<button class="btn btn-danger btn-sm" onclick="deleteClub(${c.club_id})">Delete</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+function renderEvents() {
+  const tbl = document.getElementById('eventsTable');
+  if (!allEvents.length) {
+    tbl.innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>No events yet.</p></div>`;
+    return;
+  }
+  tbl.innerHTML = `<table>
+    <thead><tr><th>Event</th><th>Club</th><th>Date</th><th>Location</th><th>Registrations</th><th>Actions</th></tr></thead>
+    <tbody>${allEvents.map(e => `
+      <tr>
+        <td><strong>${e.event_name}</strong></td>
+        <td>${e.club_name}</td>
+        <td>${fmtDate(e.event_date)}</td>
+        <td>${e.location}</td>
+        <td><span class="badge badge-primary">${e.registrations}</span></td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="viewRegistrations(${e.event_id},'${e.event_name}')">👁 View</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteEvent(${e.event_id})">Delete</button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+function renderStudents() {
+  const tbl = document.getElementById('studentsTable');
+  if (!allStudents.length) {
+    tbl.innerHTML = `<div class="empty-state"><div class="empty-icon">🎓</div><p>No students found.</p></div>`;
+    return;
+  }
+  tbl.innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Year</th><th>Clubs</th><th>Events</th></tr></thead>
+    <tbody>${allStudents.map(s => `
+      <tr>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.email}</td>
+        <td>${s.department}</td>
+        <td>Year ${s.year}</td>
+        <td><span class="badge badge-primary">${s.clubs_joined}</span></td>
+        <td><span class="badge badge-success">${s.events_registered}</span></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+// ─── Club actions ───────────────────────────────────────────
+function openClubModal() { document.getElementById('clubModal').classList.add('show'); }
+
+async function createClub() {
+  const name = document.getElementById('clubName').value.trim();
+  const desc = document.getElementById('clubDesc').value.trim();
+  const errEl = document.getElementById('clubModalError');
+  if (!name) { errEl.textContent = 'Club name is required'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  const res = await fetch(`${API}/api/admin/clubs`, {
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ club_name: name, description: desc })
+  });
+  if (res.ok) {
+    toast('Club created!', 'success');
+    closeModal('clubModal');
+    document.getElementById('clubName').value = '';
+    document.getElementById('clubDesc').value = '';
+    await loadAll(); await loadStats(); renderClubs();
+  } else { const d = await res.json(); errEl.textContent = d.error; errEl.classList.add('show'); }
+}
+
+async function deleteClub(id) {
+  if (!confirm('Delete this club? All related events and memberships will also be removed.')) return;
+  const res = await fetch(`${API}/api/admin/clubs/${id}`, { method:'DELETE', credentials:'include' });
+  if (res.ok) { toast('Club deleted', 'success'); await loadAll(); await loadStats(); renderClubs(); }
+}
+
+async function viewMembers(clubId, clubName) {
+  document.getElementById('membersModalTitle').textContent = `${clubName} — Members`;
+  document.getElementById('membersModalContent').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('membersModal').classList.add('show');
+  const res = await fetch(`${API}/api/admin/clubs/${clubId}/members`, { credentials:'include' });
+  const members = await res.json();
+  if (!members.length) {
+    document.getElementById('membersModalContent').innerHTML = '<div class="empty-state"><div class="empty-icon">👥</div><p>No members yet.</p></div>';
+    return;
+  }
+  document.getElementById('membersModalContent').innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Year</th><th>Joined</th></tr></thead>
+    <tbody>${members.map(m => `
+      <tr>
+        <td><strong>${m.name}</strong></td>
+        <td>${m.email}</td>
+        <td>${m.department}</td>
+        <td>Year ${m.year}</td>
+        <td>${fmtDate(m.join_date)}</td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+// ─── Event actions ──────────────────────────────────────────
+function openEventModal() {
+  const sel = document.getElementById('eventClub');
+  sel.innerHTML = allClubs.map(c => `<option value="${c.club_id}">${c.club_name}</option>`).join('');
+  if (user.role === 'club_admin') document.getElementById('eventClubGroup').style.display = 'none';
+  document.getElementById('eventModal').classList.add('show');
+}
+
+async function createEvent() {
+  const name = document.getElementById('eventName').value.trim();
+  const date = document.getElementById('eventDate').value;
+  const loc = document.getElementById('eventLocation').value.trim();
+  const club_id = document.getElementById('eventClub').value;
+  const errEl = document.getElementById('eventModalError');
+  if (!name || !date || !loc) { errEl.textContent = 'Please fill all fields'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  const res = await fetch(`${API}/api/admin/events`, {
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ event_name: name, event_date: date, location: loc, club_id })
+  });
+  if (res.ok) {
+    toast('Event created!', 'success');
+    closeModal('eventModal');
+    document.getElementById('eventName').value = '';
+    document.getElementById('eventDate').value = '';
+    document.getElementById('eventLocation').value = '';
+    await loadAll(); await loadStats(); renderEvents();
+  } else { const d = await res.json(); errEl.textContent = d.error; errEl.classList.add('show'); }
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Delete this event?')) return;
+  const res = await fetch(`${API}/api/admin/events/${id}`, { method:'DELETE', credentials:'include' });
+  if (res.ok) { toast('Event deleted', 'success'); await loadAll(); await loadStats(); renderEvents(); }
+}
+
+async function viewRegistrations(eventId, eventName) {
+  document.getElementById('regModalTitle').textContent = `${eventName} — Registrations`;
+  document.getElementById('regModalContent').innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  document.getElementById('regModal').classList.add('show');
+  const res = await fetch(`${API}/api/admin/events/${eventId}/registrations`, { credentials:'include' });
+  const regs = await res.json();
+  if (!regs.length) {
+    document.getElementById('regModalContent').innerHTML = '<div class="empty-state"><div class="empty-icon">🎟️</div><p>No registrations yet.</p></div>';
+    return;
+  }
+  document.getElementById('regModalContent').innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Status</th><th>Update</th></tr></thead>
+    <tbody>${regs.map(r => `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td>${r.email}</td>
+        <td>${r.department}</td>
+        <td><span class="badge ${statusBadge(r.status)}">${r.status}</span></td>
+        <td>
+          <select class="form-group" style="padding:4px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px" onchange="updateStatus(${r.registration_id},this.value)">
+            <option value="registered" ${r.status==='registered'?'selected':''}>Registered</option>
+            <option value="attended" ${r.status==='attended'?'selected':''}>Attended</option>
+            <option value="absent" ${r.status==='absent'?'selected':''}>Absent</option>
+          </select>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function updateStatus(regId, status) {
+  const res = await fetch(`${API}/api/admin/registrations/${regId}`, {
+    method:'PATCH', credentials:'include',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ status })
+  });
+  if (res.ok) toast('Status updated!', 'success');
+}
+
+// ─── Helpers ────────────────────────────────────────────────
+async function logout() {
+  await fetch(`${API}/api/auth/logout`, { method:'POST', credentials:'include' });
+  location.href = '/';
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+
+function fmtDate(d) {
+  return new Date(d).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+}
+
+function statusBadge(s) {
+  return s === 'attended' ? 'badge-success' : s === 'absent' ? 'badge-danger' : 'badge-primary';
+}
+
+function toast(msg, type = '') {
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = (type === 'success' ? '✅ ' : type === 'error' ? '❌ ' : 'ℹ️ ') + msg;
+  tc.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+init();
+</script>
+</body>
+</html>

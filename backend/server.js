@@ -274,10 +274,11 @@ app.get('/api/admin/events', requireAdmin, async (req, res) => {
 app.post('/api/admin/events', requireAdmin, async (req, res) => {
     const user = req.session.user;
     let { event_name, event_date, location, club_id } = req.body;
+    const formattedDate = new Date(event_date).toISOString().split('T')[0];
     if (user.role === 'club_admin') club_id = user.club_id;
     const [result] = await pool.query(
         'INSERT INTO Event (event_name, event_date, location, club_id) VALUES (?,?,?,?)',
-        [event_name, event_date, location, club_id]
+        [event_name, formattedDate, location, club_id]
     );
     res.json({ success: true, event_id: result.insertId });
 });
